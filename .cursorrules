@@ -1,0 +1,14 @@
+# Context
+
+This repository contains the Backend API for a Dynamic Survey System.
+Stack: Node.js, Express, MongoDB (Mongoose).
+
+# Rules
+
+- Use ES Modules (`import`/`export`).
+- Use `dotenv` for env vars.
+- Database: MongoDB Atlas.
+- Structure: `controllers`, `models`, `routes`, `middleware`.
+- Create a RESTful API.
+- Error handling should be consistent (try/catch blocks).
+- Deployment target: Vercel (include `vercel.json` if needed).
