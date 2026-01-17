@@ -4,25 +4,22 @@ import {
   getAllSurveys,
   getSurveyById,
   voteForOption,
-  deleteSurvey
+  
 } from '../controllers/surveyController.js';
 
 const router = express.Router();
 
-// GET all surveys
-router.get('/', getAllSurveys);
+const asyncHandler = (fn) => (req, res, next) => {
+  Promise.resolve(fn(req, res, next)).catch(next);
+};
 
-// POST create new survey
-router.post('/', createSurvey);
+router.get('/', asyncHandler(getAllSurveys));
 
-// GET single survey by ID
-router.get('/:id', getSurveyById);
+router.post('/', asyncHandler(createSurvey));
 
-// POST vote for an option
-router.post('/:id/vote', voteForOption);
+router.get('/:id', asyncHandler(getSurveyById));
 
-// DELETE survey by ID (bonus endpoint)
-router.delete('/:id', deleteSurvey);
+router.post('/:id/vote', asyncHandler(voteForOption));
 
 export default router;
 

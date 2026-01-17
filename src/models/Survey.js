@@ -13,18 +13,31 @@ const surveySchema = new mongoose.Schema({
     trim: true,
     maxlength: [500, 'Question cannot exceed 500 characters']
   },
+  type: {
+    type: String,
+    enum: ['multiple-choice', 'free-text'],
+    default: 'multiple-choice',
+    required: true
+  },
   options: {
     type: [String],
-    required: [true, 'Survey options are required'],
+    required: function() {
+      return this.type === 'multiple-choice';
+    },
     validate: {
       validator: function(options) {
+        if (this.type === 'free-text') return true;
         return options && options.length >= 2;
       },
-      message: 'Survey must have at least 2 options'
+      message: 'Multiple choice survey must have at least 2 options'
     }
   },
   votes: {
     type: [Number],
+    default: []
+  },
+  responses: {
+    type: [String],
     default: []
   },
   createdAt: {
@@ -36,15 +49,21 @@ const surveySchema = new mongoose.Schema({
 });
 
 // Pre-save hook to initialize votes array to match options length
-surveySchema.pre('save', function(next) {
-  if (this.isNew || this.isModified('options')) {
+surveySchema.pre('save', function() {
+  if (this.type === 'multiple-choice' && (this.isNew || this.isModified('options'))) {
     this.votes = new Array(this.options.length).fill(0);
   }
-  next();
+  if (this.type === 'free-text') {
+    this.options = [];
+    this.votes = [];
+  }
 });
 
-// Instance method to vote for an option
+// Instance method to vote for an option (multiple choice)
 surveySchema.methods.voteForOption = function(optionIndex) {
+  if (this.type !== 'multiple-choice') {
+    throw new Error('This method is only for multiple-choice surveys');
+  }
   if (optionIndex < 0 || optionIndex >= this.options.length) {
     throw new Error('Invalid option index');
   }
@@ -52,9 +71,32 @@ surveySchema.methods.voteForOption = function(optionIndex) {
   return this.save();
 };
 
-// Virtual to get total votes
+// Instance method to add text response (free text)
+surveySchema.methods.addTextResponse = function(responseText) {
+  if (this.type !== 'free-text') {
+    throw new Error('This method is only for free-text surveys');
+  }
+  if (!responseText || typeof responseText !== 'string') {
+    throw new Error('Response text is required');
+  }
+  this.responses.push(responseText.trim());
+  return this.save();
+};
+
+// Virtual to get total votes (for multiple choice)
 surveySchema.virtual('totalVotes').get(function() {
-  return this.votes.reduce((sum, count) => sum + count, 0);
+  if (this.type === 'multiple-choice') {
+    return this.votes.reduce((sum, count) => sum + count, 0);
+  }
+  return 0;
+});
+
+// Virtual to get total responses (for free text)
+surveySchema.virtual('totalResponses').get(function() {
+  if (this.type === 'free-text') {
+    return this.responses.length;
+  }
+  return 0;
 });
 
 // Ensure virtuals are included in JSON
